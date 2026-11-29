@@ -55,7 +55,7 @@ tbox:SimulationInput a owl:Class ;
 
 tbox:SimulationOutput a owl:Class ;
     rdfs:subClassOf tbox:InformationObject ;
-    rdfs:label "Simulation Output" 
+    rdfs:label "Simulation Output" ;
     skos:definition "information object that is produced by a simulation run".
 
 tbox:EnergyResult a owl:Class ;
@@ -101,55 +101,3 @@ tbox:energyUnit a owl:DatatypeProperty ;
     rdfs:domain tbox:EnergyResult ;
     rdfs:range xsd:string .
 
-# =============================================================
-# Six Competency Questions (use SPARQL queries for these questions)
-# =============================================================
-1. Which researchers performed a given simulation run?
-
-    SELECT ?researcher
-    WHERE {
-        ?run a tbox:SimulationRun ;
-        tbox:performedBy ?researcher .
-
-        FILTER (?run = abox:Run1)
-    }
-
-2. What energy results were produced by a specific simulation run?
-
-    SELECT ?result
-    WHERE {
-        abox:Run1 tbox:producesResult ?result .
-    }
-
-3. Which simulation run produced a particular energy result?
-
-    SELECT ?run
-    WHERE {
-        ?run tbox:producesResult abox:Result1 .
-    }
-
-4. What was the execution time of a simulation run?
-
-    SELECT ?executionTime
-    WHERE {
-        abox:Run1 tbox:executionTime ?executionTime .
-    }
-
-5. Which simulation runs are reproduction runs, and which original simulation runs do they reproduce?
-
-    SELECT ?reproductionRun ?originalRun
-    WHERE {
-        ?reproductionRun a tbox:ReproductionRun ;
-                        tbox:reproduces ?originalRun .
-    }
-
-6. What energy value and energy unit were reported for an energy result?
-
-    SELECT ?result ?value ?unit
-    WHERE {
-        ?run a tbox:SimulationRun ;
-            tbox:producesResult ?result .
-
-        ?result tbox:energyValue ?value ;
-                tbox:energyUnit ?unit .
-    }
