@@ -1,0 +1,5 @@
+run_id,run_type,execution_time,researcher_id
+SR1,SimulationRun,2026-11-20T10:00:00,R1
+SR2,SimulationRun,2026-11-21T14:30:00,R2
+SR3,ReproductionRun,2026-11-22T09:15:00,R3
+SR4,ReproductionRun,2026-11-23T11:45:00,R4
