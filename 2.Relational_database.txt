@@ -1,0 +1,82 @@
+# Database schema in the form of SQL create table statements. 
+# Each table should have a primary key, and foreign keys should be specified where appropriate.
+
+CREATE TABLE Agent (
+    agent_id INT PRIMARY KEY
+);
+
+CREATE TABLE Person (
+    person_id INT PRIMARY KEY,
+    agent_id INT UNIQUE,
+        
+    FOREIGN KEY (agent_id) 
+        REFERENCES Agent(agent_id)
+);
+
+CREATE TABLE Researcher (
+    researcher_id INT PRIMARY KEY,
+    researcher_name VARCHAR(255),
+    person_id INT UNIQUE,
+
+    FOREIGN KEY (person_id) 
+        REFERENCES Person(person_id)
+);
+
+CREATE TABLE SimulationActivity (
+    activity_id INT PRIMARY KEY
+);
+
+CREATE TABLE SimulationRun (
+    run_id INT PRIMARY KEY,
+    execution_time DATETIME,
+    researcher_id INT NOT NULL,
+    activity_id INT UNIQUE,
+
+    FOREIGN KEY (researcher_id) 
+        REFERENCES Researcher(researcher_id),
+    FOREIGN KEY (activity_id) 
+        REFERENCES SimulationActivity(activity_id)
+);
+
+CREATE TABLE ReproductionRun (
+    run_id INT PRIMARY KEY,
+    original_run_id INT NOT NULL,
+
+    FOREIGN KEY (run_id) 
+        REFERENCES SimulationRun(run_id),
+    FOREIGN KEY (original_run_id) 
+        REFERENCES SimulationRun(run_id)
+);
+
+CREATE TABLE InformationObject (
+    object_id INT PRIMARY KEY
+);
+
+CREATE TABLE SimulationInput (
+    input_id INT PRIMARY KEY,
+    object_id INT UNIQUE,
+
+    FOREIGN KEY (object_id) 
+        REFERENCES InformationObject(object_id)
+);
+
+CREATE TABLE SimulationOutput (
+    output_id INT PRIMARY KEY,
+    object_id INT UNIQUE,
+
+    FOREIGN KEY (object_id) 
+        REFERENCES InformationObject(object_id)
+);
+
+CREATE TABLE EnergyResult (
+    result_id INT PRIMARY KEY,
+    energy_value DECIMAL(10,2),
+    energy_unit VARCHAR(50),
+    output_id INT UNIQUE,
+    run_id INT,
+
+    FOREIGN KEY (output_id) 
+        REFERENCES SimulationOutput(output_id),
+    FOREIGN KEY (run_id) 
+        REFERENCES SimulationRun(run_id)
+);
