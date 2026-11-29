@@ -1,89 +1,146 @@
+from pathlib import Path
 import sqlite3
 import csv
 import json
 
-# Create/connect to database
 
-conn = sqlite3.connect("building_energy.db")
+# =========================================================
+# File paths
+# =========================================================
+
+BASE_DIR = Path(__file__).resolve().parent
+
+DB_PATH = BASE_DIR / "building_energy.db"
+SCHEMA_PATH = BASE_DIR / "3.relational_database.sql"
+
+RESEARCHERS_CSV = BASE_DIR / "researchers.csv"
+SIMULATION_RUNS_CSV = BASE_DIR / "simulation_runs.csv"
+REPRODUCTION_RUNS_CSV = BASE_DIR / "reproduction_runs.csv"
+ENERGY_RESULTS_CSV = BASE_DIR / "energy_results.csv"
+
+JSONLD_PATH = BASE_DIR / "building_energy.jsonld"
+
+
+# =========================================================
+# Create a fresh database
+# =========================================================
+
+# Delete the previous database so the script can be run
+# repeatedly without primary-key conflicts.
+if DB_PATH.exists():
+    DB_PATH.unlink()
+
+conn = sqlite3.connect(DB_PATH)
+
+# SQLite does not enforce foreign keys unless this is enabled.
+conn.execute("PRAGMA foreign_keys = ON;")
+
 cur = conn.cursor()
 
-# Create tables
 
-cur.execute("""
-CREATE TABLE IF NOT EXISTS Researcher (
-    researcher_id VARCHAR(10) PRIMARY KEY,
-    researcher_name VARCHAR(100) NOT NULL
-)
-""")
+# =========================================================
+# Create tables from the submitted SQL schema
+# =========================================================
 
-cur.execute("""
-CREATE TABLE IF NOT EXISTS SimulationRun (
-    run_id VARCHAR(10) PRIMARY KEY,
-    run_type VARCHAR(20) NOT NULL,
-    execution_time DATETIME NOT NULL,
-    researcher_id VARCHAR(10) NOT NULL,
-    FOREIGN KEY (researcher_id) REFERENCES Researcher(researcher_id)
-)
-""")
+with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
+    schema_sql = f.read()
 
-cur.execute("""
-CREATE TABLE IF NOT EXISTS ReproductionRun (
-    run_id VARCHAR(10) PRIMARY KEY,
-    original_run_id VARCHAR(10) NOT NULL,
-    FOREIGN KEY (run_id) REFERENCES SimulationRun(run_id),
-    FOREIGN KEY (original_run_id) REFERENCES SimulationRun(run_id)
-)
-""")
+conn.executescript(schema_sql)
 
-cur.execute("""
-CREATE TABLE IF NOT EXISTS EnergyResult (
-    result_id VARCHAR(10) PRIMARY KEY,
-    run_id VARCHAR(10) NOT NULL,
-    energy_value DECIMAL(10,2) NOT NULL,
-    energy_unit VARCHAR(10) NOT NULL,
-    FOREIGN KEY (run_id) REFERENCES SimulationRun(run_id)
-)
-""")
 
-# Load data from CSV files
+# =========================================================
+# Load CSV data into the database
+# =========================================================
 
-with open("3.Instance_data\\researchers.csv", newline="") as f:
+# ---------------------------------------------------------
+# Researchers
+# ---------------------------------------------------------
+
+with open(RESEARCHERS_CSV, newline="", encoding="utf-8") as f:
     reader = csv.DictReader(f)
+
     for row in reader:
         cur.execute(
-            "INSERT INTO Researcher VALUES (?, ?)",
-            (row["researcher_id"], row["researcher_name"])
+            """
+            INSERT INTO Researcher (
+                researcher_id,
+                researcher_name
+            )
+            VALUES (?, ?)
+            """,
+            (
+                row["researcher_id"],
+                row["researcher_name"]
+            )
         )
 
-with open("3.Instance_data\\simulation_runs.csv", newline="") as f:
+
+# ---------------------------------------------------------
+# Simulation runs
+# ---------------------------------------------------------
+
+with open(SIMULATION_RUNS_CSV, newline="", encoding="utf-8") as f:
     reader = csv.DictReader(f)
+
     for row in reader:
         cur.execute(
-            "INSERT INTO SimulationRun VALUES (?, ?, ?, ?)",
+            """
+            INSERT INTO SimulationRun (
+                run_id,
+                execution_time,
+                researcher_id
+            )
+            VALUES (?, ?, ?)
+            """,
             (
                 row["run_id"],
-                row["run_type"],
                 row["execution_time"],
                 row["researcher_id"]
             )
         )
 
-with open("3.Instance_data\\reproduction_runs.csv", newline="") as f:
+
+# ---------------------------------------------------------
+# Reproduction runs
+# ---------------------------------------------------------
+
+with open(REPRODUCTION_RUNS_CSV, newline="", encoding="utf-8") as f:
     reader = csv.DictReader(f)
+
     for row in reader:
         cur.execute(
-            "INSERT INTO ReproductionRun VALUES (?, ?)",
+            """
+            INSERT INTO ReproductionRun (
+                run_id,
+                original_run_id
+            )
+            VALUES (?, ?)
+            """,
             (
                 row["run_id"],
                 row["original_run_id"]
             )
         )
 
-with open("3.Instance_data\\energy_results.csv", newline="") as f:
+
+# ---------------------------------------------------------
+# Energy results
+# ---------------------------------------------------------
+
+with open(ENERGY_RESULTS_CSV, newline="", encoding="utf-8") as f:
     reader = csv.DictReader(f)
+
     for row in reader:
         cur.execute(
-            "INSERT INTO EnergyResult VALUES (?, ?, ?, ?)",
+            """
+            INSERT INTO EnergyResult (
+                result_id,
+                run_id,
+                energy_value,
+                energy_unit
+            )
+            VALUES (?, ?, ?, ?)
+            """,
             (
                 row["result_id"],
                 row["run_id"],
@@ -92,80 +149,201 @@ with open("3.Instance_data\\energy_results.csv", newline="") as f:
             )
         )
 
+
 conn.commit()
 
-# Query database
 
-query = """
-    SELECT
-        s.run_id,
-        s.execution_time,
-        r.researcher_id,
-        r.researcher_name,
-        e.result_id,
-        e.energy_value,
-        e.energy_unit
-    FROM SimulationRun s
-    JOIN Researcher r
-        ON s.researcher_id = r.researcher_id
-    JOIN EnergyResult e
-        ON s.run_id = e.run_id
+# =========================================================
+# Run SELECT queries
+# =========================================================
+
+# Retrieve simulation runs together with their researcher
+# and energy result.
+
+query_runs = """
+SELECT
+    s.run_id,
+    s.execution_time,
+    r.researcher_id,
+    r.researcher_name,
+    e.result_id,
+    e.energy_value,
+    e.energy_unit
+FROM SimulationRun AS s
+JOIN Researcher AS r
+    ON s.researcher_id = r.researcher_id
+JOIN EnergyResult AS e
+    ON s.run_id = e.run_id
+ORDER BY s.run_id;
 """
 
-rows = cur.execute(query).fetchall()
+run_rows = cur.execute(query_runs).fetchall()
 
-# Export JSON-LD
+
+# Retrieve reproduction relationships.
+
+query_reproductions = """
+SELECT
+    run_id,
+    original_run_id
+FROM ReproductionRun;
+"""
+
+reproduction_rows = cur.execute(query_reproductions).fetchall()
+
+reproduction_map = {
+    run_id: original_run_id
+    for run_id, original_run_id in reproduction_rows
+}
+
+
+# =========================================================
+# Export database content as JSON-LD
+# =========================================================
 
 jsonld = {
     "@context": {
         "tbox": "http://example.org/building-energy/ontology#",
+        "abox": "http://example.org/building-energy/data#",
+
         "performedBy": {
             "@id": "tbox:performedBy",
             "@type": "@id"
         },
+
         "producesResult": {
             "@id": "tbox:producesResult",
             "@type": "@id"
         },
-        "executionTime": "tbox:executionTime",
+
+        "resultOf": {
+            "@id": "tbox:resultOf",
+            "@type": "@id"
+        },
+
+        "reproduces": {
+            "@id": "tbox:reproduces",
+            "@type": "@id"
+        },
+
+        "executionTime": {
+            "@id": "tbox:executionTime",
+            "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+        },
+
         "researcherName": "tbox:researcherName",
-        "energyValue": "tbox:energyValue",
+
+        "energyValue": {
+            "@id": "tbox:energyValue",
+            "@type": "http://www.w3.org/2001/XMLSchema#decimal"
+        },
+
         "energyUnit": "tbox:energyUnit"
     },
+
     "@graph": []
 }
 
-for row in rows:
-    run_id, exec_time, researcher_id, researcher_name, result_id, value, unit = row
+
+# Keep track of researchers already added to avoid duplicates.
+added_researchers = set()
+
+
+for row in run_rows:
+
+    (
+        run_id,
+        execution_time,
+        researcher_id,
+        researcher_name,
+        result_id,
+        energy_value,
+        energy_unit
+    ) = row
+
+
+    # -----------------------------------------------------
+    # SimulationRun / ReproductionRun individual
+    # -----------------------------------------------------
+
+    if run_id in reproduction_map:
+        run_type = "tbox:ReproductionRun"
+    else:
+        run_type = "tbox:SimulationRun"
+
 
     simulation = {
-        "@id": f"http://example.org/building-energy/data#{run_id}",
-        "@type": "tbox:SimulationRun",
-        "executionTime": exec_time,
-        "performedBy": f"http://example.org/building-energy/data#{researcher_id}",
-        "producesResult": f"http://example.org/building-energy/data#{result_id}"
+        "@id": f"abox:{run_id}",
+        "@type": run_type,
+        "executionTime": execution_time,
+        "performedBy": f"abox:{researcher_id}",
+        "producesResult": f"abox:{result_id}"
     }
 
-    researcher = {
-        "@id": f"http://example.org/building-energy/data#{researcher_id}",
-        "@type": "tbox:Researcher",
-        "researcherName": researcher_name
-    }
 
-    result = {
-        "@id": f"http://example.org/building-energy/data#{result_id}",
-        "@type": "tbox:EnergyResult",
-        "energyValue": value,
-        "energyUnit": unit
-    }
+    # Add reproduces only for reproduction runs.
+    if run_id in reproduction_map:
+        simulation["reproduces"] = (
+            f"abox:{reproduction_map[run_id]}"
+        )
+
 
     jsonld["@graph"].append(simulation)
-    jsonld["@graph"].append(researcher)
+
+
+    # -----------------------------------------------------
+    # Researcher individual
+    # -----------------------------------------------------
+
+    if researcher_id not in added_researchers:
+
+        researcher = {
+            "@id": f"abox:{researcher_id}",
+            "@type": "tbox:Researcher",
+            "researcherName": researcher_name
+        }
+
+        jsonld["@graph"].append(researcher)
+
+        added_researchers.add(researcher_id)
+
+
+    # -----------------------------------------------------
+    # EnergyResult individual
+    # -----------------------------------------------------
+
+    result = {
+        "@id": f"abox:{result_id}",
+        "@type": "tbox:EnergyResult",
+        "energyValue": energy_value,
+        "energyUnit": energy_unit,
+        "resultOf": f"abox:{run_id}"
+    }
+
     jsonld["@graph"].append(result)
 
-with open("building_energy.jsonld", "w") as f:
-    json.dump(jsonld, f, indent=4)
 
-print("JSON-LD exported successfully!")
+# =========================================================
+# Write JSON-LD file
+# =========================================================
+
+with open(JSONLD_PATH, "w", encoding="utf-8") as f:
+    json.dump(
+        jsonld,
+        f,
+        indent=4,
+        ensure_ascii=False
+    )
+
+
+# =========================================================
+# Output summary
+# =========================================================
+
+print("Database created successfully.")
+print(f"Loaded {len(run_rows)} simulation runs.")
+print(f"Loaded {len(reproduction_rows)} reproduction relationships.")
+print(f"JSON-LD exported to: {JSONLD_PATH.name}")
+
 
 conn.close()
