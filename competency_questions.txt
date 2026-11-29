@@ -1,0 +1,68 @@
+INF230 Final Project — Competency Questions
+
+1. Who performed a given simulation run?
+
+2. What energy result was produced by a given simulation run?
+
+3. Which simulation run produced a given energy result?
+
+4. When was a given simulation run executed?
+
+5. Which previous simulation run is a given reproduction run based on?
+
+6. What energy value and energy unit were reported for a given energy result?
+
+
+SPARQL queries
+
+CQ1
+
+SELECT ?researcher
+WHERE {
+    ?run a tbox:SimulationRun ;
+         tbox:performedBy ?researcher .
+
+    FILTER (?run = abox:Run1)
+}
+
+
+CQ2
+
+SELECT ?result
+WHERE {
+    abox:Run1 tbox:producesResult ?result .
+}
+
+
+CQ3
+
+SELECT ?run
+WHERE {
+    ?run tbox:producesResult abox:Result1 .
+}
+
+
+CQ4
+
+SELECT ?executionTime
+WHERE {
+    abox:Run1 tbox:executionTime ?executionTime .
+}
+
+
+CQ5
+
+SELECT ?originalRun
+WHERE {
+    abox:ReproductionRun1 a tbox:ReproductionRun ;
+                          tbox:reproduces ?originalRun .
+}
+
+
+CQ6
+
+SELECT ?value ?unit
+WHERE {
+    abox:Result1 tbox:energyValue ?value ;
+                 tbox:energyUnit ?unit .
+}
