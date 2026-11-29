@@ -1,0 +1,91 @@
+{
+    "@context": {
+        "tbox": "http://example.org/building-energy/ontology#",
+        "performedBy": {
+            "@id": "tbox:performedBy",
+            "@type": "@id"
+        },
+        "producesResult": {
+            "@id": "tbox:producesResult",
+            "@type": "@id"
+        },
+        "executionTime": "tbox:executionTime",
+        "researcherName": "tbox:researcherName",
+        "energyValue": "tbox:energyValue",
+        "energyUnit": "tbox:energyUnit"
+    },
+    "@graph": [
+        {
+            "@id": "http://example.org/building-energy/data#SR1",
+            "@type": "tbox:SimulationRun",
+            "executionTime": "2026-11-20T10:00:00",
+            "performedBy": "http://example.org/building-energy/data#R1",
+            "producesResult": "http://example.org/building-energy/data#ER1"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#R1",
+            "@type": "tbox:Researcher",
+            "researcherName": "Alice Johnson"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#ER1",
+            "@type": "tbox:EnergyResult",
+            "energyValue": 1250.5,
+            "energyUnit": "kWh"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#SR2",
+            "@type": "tbox:SimulationRun",
+            "executionTime": "2026-11-21T14:30:00",
+            "performedBy": "http://example.org/building-energy/data#R2",
+            "producesResult": "http://example.org/building-energy/data#ER2"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#R2",
+            "@type": "tbox:Researcher",
+            "researcherName": "Bob Smith"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#ER2",
+            "@type": "tbox:EnergyResult",
+            "energyValue": 1180.2,
+            "energyUnit": "kWh"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#SR3",
+            "@type": "tbox:SimulationRun",
+            "executionTime": "2026-11-22T09:15:00",
+            "performedBy": "http://example.org/building-energy/data#R3",
+            "producesResult": "http://example.org/building-energy/data#ER3"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#R3",
+            "@type": "tbox:Researcher",
+            "researcherName": "Emma Wilson"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#ER3",
+            "@type": "tbox:EnergyResult",
+            "energyValue": 1251.1,
+            "energyUnit": "kWh"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#SR4",
+            "@type": "tbox:SimulationRun",
+            "executionTime": "2026-11-23T11:45:00",
+            "performedBy": "http://example.org/building-energy/data#R4",
+            "producesResult": "http://example.org/building-energy/data#ER4"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#R4",
+            "@type": "tbox:Researcher",
+            "researcherName": "Michael Brown"
+        },
+        {
+            "@id": "http://example.org/building-energy/data#ER4",
+            "@type": "tbox:EnergyResult",
+            "energyValue": 1325.8,
+            "energyUnit": "kWh"
+        }
+    ]
+}
