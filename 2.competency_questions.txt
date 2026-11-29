@@ -1,5 +1,6 @@
 INF230 Final Project — Competency Questions
 
+
 1. Who performed a given simulation run?
 
 2. What energy result was produced by a given simulation run?
@@ -13,56 +14,73 @@ INF230 Final Project — Competency Questions
 6. What energy value and energy unit were reported for a given energy result?
 
 
-SPARQL queries
+============================================================
+SPARQL Queries
+============================================================
 
-CQ1
+
+CQ1 — Who performed a given simulation run?
+
+PREFIX tbox: <http://example.org/building-energy/ontology#>
+PREFIX abox: <http://example.org/building-energy/data#>
 
 SELECT ?researcher
 WHERE {
-    ?run a tbox:SimulationRun ;
-         tbox:performedBy ?researcher .
-
-    FILTER (?run = abox:Run1)
+    abox:SR1 tbox:performedBy ?researcher .
 }
 
 
-CQ2
+CQ2 — What energy result was produced by a given simulation run?
+
+PREFIX tbox: <http://example.org/building-energy/ontology#>
+PREFIX abox: <http://example.org/building-energy/data#>
 
 SELECT ?result
 WHERE {
-    abox:Run1 tbox:producesResult ?result .
+    abox:SR1 tbox:producesResult ?result .
 }
 
 
-CQ3
+CQ3 — Which simulation run produced a given energy result?
+
+PREFIX tbox: <http://example.org/building-energy/ontology#>
+PREFIX abox: <http://example.org/building-energy/data#>
 
 SELECT ?run
 WHERE {
-    ?run tbox:producesResult abox:Result1 .
+    abox:ER1 tbox:resultOf ?run .
 }
 
 
-CQ4
+CQ4 — When was a given simulation run executed?
+
+PREFIX tbox: <http://example.org/building-energy/ontology#>
+PREFIX abox: <http://example.org/building-energy/data#>
 
 SELECT ?executionTime
 WHERE {
-    abox:Run1 tbox:executionTime ?executionTime .
+    abox:SR1 tbox:executionTime ?executionTime .
 }
 
 
-CQ5
+CQ5 — Which previous simulation run is a given reproduction run based on?
+
+PREFIX tbox: <http://example.org/building-energy/ontology#>
+PREFIX abox: <http://example.org/building-energy/data#>
 
 SELECT ?originalRun
 WHERE {
-    abox:ReproductionRun1 a tbox:ReproductionRun ;
-                          tbox:reproduces ?originalRun .
+    abox:SR3 tbox:reproduces ?originalRun .
 }
 
 
-CQ6
+CQ6 — What energy value and energy unit were reported for a given energy result?
+
+PREFIX tbox: <http://example.org/building-energy/ontology#>
+PREFIX abox: <http://example.org/building-energy/data#>
 
 SELECT ?value ?unit
 WHERE {
-    abox:Result1 tbox:energyValue ?value ;
-                 tbox:energyUnit ?unit .
+    abox:ER1 tbox:energyValue ?value ;
+             tbox:energyUnit ?unit .
 }
